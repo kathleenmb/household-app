@@ -289,7 +289,7 @@ Privado
 
 ## 👨‍💻 Autor
 
-Desarrollado con Anthropic Claude Code
+Desarrollado por Kathleen Bucarito
 
 ---
 
