@@ -4,20 +4,20 @@
  * Muestra detalles de un gasto y opciones de edición/eliminación
  */
 
-import { useCallback, useMemo } from 'react'
-import { View, StyleSheet, ScrollView, Alert } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Text, Card, Button, FAB } from 'react-native-paper'
-import { useRouter, useLocalSearchParams } from 'expo-router'
+import { CategoryIcon, EmptyState, ExpenseDistributionBreakdown, MemberAvatar } from '@/src/components'
+import { useExpenses } from '@/src/hooks/useExpenses'
 import { useHousehold } from '@/src/hooks/useHousehold'
 import { useMembers } from '@/src/hooks/useMembers'
-import { useExpenses } from '@/src/hooks/useExpenses'
-import { CategoryIcon, MemberAvatar, EmptyState, ExpenseDistributionBreakdown } from '@/src/components'
 import {
   formatCurrency,
   formatDateFull,
   getCategoryLabel
 } from '@/src/utils/formatting'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useMemo } from 'react'
+import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { Button, Card, FAB, Text } from 'react-native-paper'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function ExpenseDetailScreen() {
   const router = useRouter()
@@ -198,7 +198,7 @@ export default function ExpenseDetailScreen() {
             onPress={handleDelete}
             style={[styles.actionButton, styles.deleteButton]}
             labelStyle={styles.deleteButtonLabel}
-            icon="trash-2"
+            icon="trash-can"
           >
             Eliminar
           </Button>

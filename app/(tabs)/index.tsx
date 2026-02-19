@@ -4,17 +4,17 @@
  * Shows balance overview, recent expenses, and household info
  */
 
-import { useCallback, useMemo } from 'react'
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native'
-import { Text, Button, Card, FAB } from 'react-native-paper'
-import { useRouter } from 'expo-router'
+import { BalanceCard, EmptyState, ExpenseCard } from '@/src/components'
+import { useExpenses } from '@/src/hooks/useExpenses'
 import { useHousehold } from '@/src/hooks/useHousehold'
 import { useMembers } from '@/src/hooks/useMembers'
-import { useExpenses } from '@/src/hooks/useExpenses'
 import { usePayments } from '@/src/hooks/usePayments'
 import { useExpenseStore } from '@/src/store'
-import { BalanceCard, ExpenseCard, EmptyState } from '@/src/components'
 import { formatCurrency } from '@/src/utils/formatting'
+import { useRouter } from 'expo-router'
+import { useCallback, useMemo } from 'react'
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Button, Card, FAB, Text } from 'react-native-paper'
 
 export default function DashboardScreen() {
   const router = useRouter()
@@ -30,7 +30,10 @@ export default function DashboardScreen() {
 
   const handleExpensePress = useCallback(
     (expenseId: string) => {
-      router.push(`/expense-detail/${expenseId}`)
+      router.push({
+        pathname: '/expense-detail',
+        params: { id: expenseId }
+      })
     },
     [router]
   )
@@ -68,7 +71,7 @@ export default function DashboardScreen() {
           title="Sin Household"
           description="No hay un household activo. Crea uno o únete a uno existente."
           actionLabel="Crear Household"
-          onAction={() => router.push('/create-household')}
+          onAction={() => router.push('/onboarding')}
         />
       </ScrollView>
     )

@@ -4,35 +4,31 @@
  * Componente complejo con validaciones y pickers
  */
 
-import { memo, useState, useCallback, useMemo } from 'react'
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native'
-import {
-  TextInput,
-  Button,
-  Text,
-  Menu,
-  HelperText,
-  Divider
-} from 'react-native-paper'
-import DateTimePicker from '@react-native-community/datetimepicker'
-import { Member, Expense } from '@/src/database/models'
+import { Expense, Member } from '@/src/database/models'
 import { CreateExpenseInput, UpdateExpenseInput } from '@/src/database/models/types'
 import {
-  getCategoryLabel,
   ExpenseCategory,
-  formatDateShort
+  formatDateShort,
+  getCategoryLabel
 } from '@/src/utils/formatting'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { memo, useCallback, useMemo, useState } from 'react'
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import {
+  Button,
+  Divider,
+  HelperText,
+  Menu,
+  Text,
+  TextInput
+} from 'react-native-paper'
 import { MemberAvatar } from './MemberAvatar'
 
 const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'rent',
   'utilities',
-  'groceries',
-  'cleaning',
   'internet',
   'entertainment',
-  'transportation',
-  'healthcare',
   'other'
 ]
 

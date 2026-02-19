@@ -3,12 +3,12 @@
  * Muestra cuánto debe pagar cada persona por un gasto específico
  */
 
-import React, { memo, useMemo } from 'react'
-import { View, StyleSheet, FlatList } from 'react-native'
-import { Card, Text, Divider, Chip } from 'react-native-paper'
 import { Member } from '@/src/database/models'
-import { formatCurrency } from '@/src/utils/formatting'
 import { distributeExpense, DistributionModel } from '@/src/utils/expenseDistribution'
+import { formatCurrency } from '@/src/utils/formatting'
+import { memo, useMemo } from 'react'
+import { FlatList, StyleSheet, View } from 'react-native'
+import { Card, Chip, Divider, Text } from 'react-native-paper'
 import { MemberAvatar } from './MemberAvatar'
 
 interface ExpenseDistributionBreakdownProps {
@@ -58,8 +58,11 @@ export const ExpenseDistributionBreakdown = memo<ExpenseDistributionBreakdownPro
             <Text variant="labelSmall" style={styles.label}>
               Distribución
             </Text>
+          </View>
+
+          {/* Model Chip */}
+          <View style={styles.chipContainer}>
             <Chip
-              size="small"
               style={styles.modelChip}
               textStyle={styles.chipText}
             >
@@ -149,12 +152,16 @@ const styles = StyleSheet.create({
     color: '#757575',
     fontWeight: '500'
   },
+  chipContainer: {
+    alignItems: 'center',
+    marginVertical: 12
+  },
   modelChip: {
     backgroundColor: '#E8E8FF',
-    height: 28
+    paddingVertical: 5
   },
   chipText: {
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: '600',
     color: '#6200EE'
   },

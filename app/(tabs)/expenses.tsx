@@ -15,12 +15,8 @@ import { Button, Card, Chip, Divider, FAB, Menu, Text } from 'react-native-paper
 const CATEGORIES: ExpenseCategory[] = [
   'rent',
   'utilities',
-  'groceries',
-  'cleaning',
   'internet',
   'entertainment',
-  'transportation',
-  'healthcare',
   'other'
 ]
 
@@ -86,12 +82,8 @@ function ExpensesScreenContent({ expenses, members, currentHousehold }: Expenses
     const categoryTotals: Record<ExpenseCategory, number> = {
       rent: 0,
       utilities: 0,
-      groceries: 0,
-      cleaning: 0,
       internet: 0,
       entertainment: 0,
-      transportation: 0,
-      healthcare: 0,
       other: 0
     }
 
@@ -339,7 +331,10 @@ function ExpensesScreenContent({ expenses, members, currentHousehold }: Expenses
               <ExpenseCard
                 expense={enrichedExpense as any}
                 showActions={true}
-                onPress={() => router.push(`/expense-detail/${item.id}`)}
+                onPress={() => router.push({
+                  pathname:'/expense-detail',
+                  params: { id : item.id }
+                })}
                 onEdit={() => handleEditExpense(item.id)}
                 onDelete={() => handleDeleteExpense(item.id)}
               />

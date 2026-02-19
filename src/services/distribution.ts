@@ -17,11 +17,9 @@ import {
  */
 const CATEGORY_DISTRIBUTION_MODELS: Record<string, DistributionModel> = {
   rent: 'proportional', // Renta por ingresos
-  groceries: 'equal', // Abarrotes igual
-  utilities: 'equal', // Servicios igual
+  utilities: 'equal', // Servicios igual,
+  internet: 'equal',
   entertainment: 'equal', // Entretenimiento igual
-  transportation: 'equal', // Transporte igual
-  healthcare: 'proportional', // Salud por ingresos
   other: 'equal'
 }
 

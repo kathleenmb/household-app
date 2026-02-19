@@ -97,12 +97,8 @@ export function getInitials(name: string): string {
 export type ExpenseCategory =
   | 'rent'
   | 'utilities'
-  | 'groceries'
-  | 'cleaning'
   | 'internet'
   | 'entertainment'
-  | 'transportation'
-  | 'healthcare'
   | 'other'
 
 /**
@@ -114,12 +110,8 @@ export function getCategoryLabel(category: string): string {
   const labels: Record<string, string> = {
     rent: 'Renta',
     utilities: 'Servicios',
-    groceries: 'Abarrotes',
-    cleaning: 'Limpieza',
     internet: 'Internet',
     entertainment: 'Entretenimiento',
-    transportation: 'Transporte',
-    healthcare: 'Salud',
     other: 'Otro'
   }
 
@@ -135,12 +127,8 @@ export function getCategoryIcon(category: string): string {
   const icons: Record<string, string> = {
     rent: 'home',
     utilities: 'zap',
-    groceries: 'shopping-cart',
-    cleaning: 'sparkles',
     internet: 'wifi',
     entertainment: 'music',
-    transportation: 'car',
-    healthcare: 'heart',
     other: 'file-text'
   }
 
