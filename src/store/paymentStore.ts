@@ -37,6 +37,7 @@ interface PaymentStore {
   getPaymentsByFromMember: (fromMemberId: string) => Payment[]
   getPaymentsByToMember: (toMemberId: string) => Payment[]
   markPaymentAsCompleted: (id: string) => void
+  reset: () => void
 }
 
 export const usePaymentStore = create<PaymentStore>()(
@@ -109,6 +110,10 @@ export const usePaymentStore = create<PaymentStore>()(
 
       markPaymentAsCompleted: (id) => {
         get().updatePayment(id, { status: 'completed' })
+      },
+
+      reset: () => {
+        set({ payments: [] })
       }
     }),
     {

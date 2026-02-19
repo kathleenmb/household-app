@@ -10,10 +10,16 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Text, Card, Button, Divider, Switch } from 'react-native-paper'
 import { useRouter } from 'expo-router'
 import { useHouseholdStore } from '@/src/store/householdStore'
+import { useMemberStore } from '@/src/store/memberStore'
+import { useExpenseStore } from '@/src/store/expenseStore'
+import { usePaymentStore } from '@/src/store/paymentStore'
 
 export default function SettingsScreen() {
   const router = useRouter()
-  const { currentHousehold, setCurrentHousehold } = useHouseholdStore()
+  const { currentHousehold, setCurrentHousehold, reset: resetHouseholds } = useHouseholdStore()
+  const { currentMember, setCurrentMember, reset: resetMembers } = useMemberStore()
+  const { reset: resetExpenses } = useExpenseStore()
+  const { reset: resetPayments } = usePaymentStore()
 
   const [notifications, setNotifications] = useState(true)
 
@@ -69,6 +75,37 @@ export default function SettingsScreen() {
           </View>
         )}
 
+        {/* Current Member Section */}
+        {currentMember && (
+          <View style={styles.section}>
+            <Text variant="titleMedium" style={styles.sectionTitle}>
+              Miembro Activo
+            </Text>
+            <Card style={styles.card}>
+              <Card.Content>
+                <View style={styles.settingRow}>
+                  <Text variant="bodyMedium" style={styles.settingLabel}>
+                    {currentMember.name}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.settingValue}>
+                    ✓ Activo
+                  </Text>
+                </View>
+                <Divider style={styles.divider} />
+                <Button
+                  mode="text"
+                  onPress={() => {
+                    setCurrentMember(null)
+                    router.replace('/select-member')
+                  }}
+                  style={styles.changeMemberButton}
+                >
+                  Cambiar miembro
+                </Button>
+              </Card.Content>
+            </Card>
+          </View>
+        )}
 
         {/* Notifications Section */}
         <View style={styles.section}>
@@ -140,8 +177,11 @@ export default function SettingsScreen() {
                     text: 'Cerrar sesión',
                     style: 'destructive',
                     onPress: () => {
-                      // Clear household from store and navigate to onboarding
-                      setCurrentHousehold(null)
+                      // Reset all stores
+                      resetHouseholds()
+                      resetMembers()
+                      resetExpenses()
+                      resetPayments()
                       router.replace('/onboarding')
                     }
                   }
@@ -222,6 +262,11 @@ const styles = StyleSheet.create({
   helpButton: {
     paddingHorizontal: 0,
     paddingVertical: 8
+  },
+  changeMemberButton: {
+    paddingHorizontal: 0,
+    paddingVertical: 8,
+    alignSelf: 'flex-start'
   },
   logoutButton: {
     borderColor: '#B00020',

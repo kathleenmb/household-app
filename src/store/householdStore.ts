@@ -21,6 +21,7 @@ interface HouseholdStore {
   updateHousehold: (id: string, updates: Partial<Omit<Household, 'id' | 'createdAt'>>) => void
   deleteHousehold: (id: string) => void
   getAllHouseholds: () => Household[]
+  reset: () => void
 }
 
 export const useHouseholdStore = create<HouseholdStore>()(
@@ -72,7 +73,11 @@ export const useHouseholdStore = create<HouseholdStore>()(
         }))
       },
 
-      getAllHouseholds: () => get().households
+      getAllHouseholds: () => get().households,
+
+      reset: () => {
+        set({ currentHousehold: null, households: [] })
+      }
     }),
     {
       name: 'household-storage',

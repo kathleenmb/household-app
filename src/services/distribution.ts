@@ -148,7 +148,6 @@ export function calculateMixed(
 export function generatePayments(
   expenseId: string,
   paidByMemberId: string,
-  paidByMemberName: string,
   distribution: ExpenseDistribution,
   dueDate: number = Date.now() + 7 * 24 * 60 * 60 * 1000 // Default: 7 días
 ): Array<{

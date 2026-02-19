@@ -8,14 +8,17 @@ import { CategoryIcon, EmptyState, ExpenseDistributionBreakdown, MemberAvatar } 
 import { useExpenses } from '@/src/hooks/useExpenses'
 import { useHousehold } from '@/src/hooks/useHousehold'
 import { useMembers } from '@/src/hooks/useMembers'
+import { useMemberStore } from '@/src/store/memberStore'
 import {
   formatCurrency,
   formatDateFull,
   getCategoryLabel
 } from '@/src/utils/formatting'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useMemo } from 'react'
-import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import * as ImagePicker from 'expo-image-picker'
+import { File, Directory, Paths } from 'expo-file-system'
+import { useCallback, useMemo, useState } from 'react'
+import { Alert, ScrollView, StyleSheet, View, Image, Modal, TouchableOpacity } from 'react-native'
 import { Button, Card, FAB, Text } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -23,8 +26,11 @@ export default function ExpenseDetailScreen() {
   const router = useRouter()
   const { id } = useLocalSearchParams<{ id?: string }>()
   const { currentHousehold } = useHousehold()
+  const { currentMember } = useMemberStore()
   const { members } = useMembers(currentHousehold?.id ?? null)
-  const { expenses, deleteExpense } = useExpenses(currentHousehold?.id ?? null)
+  const { expenses, deleteExpense, updateExpense } = useExpenses(currentHousehold?.id ?? null)
+  const [showImageModal, setShowImageModal] = useState(false)
+  const [isAddingReceipt, setIsAddingReceipt] = useState(false)
 
   // Find expense
   const expense = useMemo(
@@ -37,6 +43,63 @@ export default function ExpenseDetailScreen() {
     () => members?.find((m) => m.id === expense?.paidById),
     [members, expense?.paidById]
   )
+
+  // Check if current user is the one who paid
+  const isPaidByCurrentMember = useMemo(
+    () => currentMember && expense && currentMember.id === expense.paidById,
+    [currentMember, expense]
+  )
+
+  // Handle adding receipt
+  const handleAddReceipt = useCallback(async () => {
+    try {
+      setIsAddingReceipt(true)
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+      if (!permission.granted) {
+        Alert.alert('Permiso denegado', 'Necesitamos acceso a tu galería para adjuntar fotos')
+        return
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7
+      })
+
+      if (!result.canceled && result.assets[0] && expense && id) {
+        const imageUri = result.assets[0].uri
+        try {
+          // Crear directorio si no existe
+          const receiptsDirPath = new Directory(Paths.cache, 'receipts')
+          if (!receiptsDirPath.exists) {
+            receiptsDirPath.create()
+          }
+
+          // Copiar imagen a directorio persistente
+          const fileName = `receipt_${Date.now()}.jpg`
+          const receiptFile = new File(receiptsDirPath, fileName)
+          const sourceFile = new File(imageUri)
+
+          sourceFile.copy(receiptFile)
+
+          // Actualizar gasto con receiptUri
+          await updateExpense(id as string, { receiptUri: receiptFile.uri })
+          Alert.alert('Éxito', 'Comprobante adjuntado correctamente')
+        } catch (error) {
+          console.error('Error adding receipt:', error)
+          Alert.alert('Error', 'No se pudo adjuntar el comprobante')
+        } finally {
+          setIsAddingReceipt(false)
+        }
+      }
+    } catch (error) {
+      console.error('Error adding receipt:', error)
+      Alert.alert('Error', 'No se pudo adjuntar el comprobante')
+    } finally {
+      setIsAddingReceipt(false)
+    }
+  }, [expense, id, updateExpense])
 
   const handleEdit = useCallback(() => {
     router.push(`/add-expense?expenseId=${id}`)
@@ -172,6 +235,42 @@ export default function ExpenseDetailScreen() {
           </Card.Content>
         </Card>
 
+        {/* Receipt Card */}
+        {expense && 'receiptUri' in expense && expense.receiptUri ? (
+          <Card style={styles.infoCard}>
+            <Card.Content>
+              <Text variant="labelSmall" style={styles.sectionLabel}>
+                Comprobante
+              </Text>
+              <TouchableOpacity onPress={() => setShowImageModal(true)}>
+                <Image
+                  source={{ uri: expense.receiptUri }}
+                  style={styles.receiptThumbnail}
+                />
+              </TouchableOpacity>
+              <Text variant="labelSmall" style={styles.tapToViewText}>
+                Toca para ver en pantalla completa
+              </Text>
+            </Card.Content>
+          </Card>
+        ) : isPaidByCurrentMember ? (
+          <Card style={styles.infoCard}>
+            <Card.Content>
+              <Text variant="labelSmall" style={styles.sectionLabel}>
+                Comprobante
+              </Text>
+              <Button
+                mode="outlined"
+                onPress={handleAddReceipt}
+                disabled={isAddingReceipt}
+                loading={isAddingReceipt}
+              >
+                📷 Adjuntar comprobante
+              </Button>
+            </Card.Content>
+          </Card>
+        ) : null}
+
         {/* Distribution Breakdown */}
         {expense && currentHousehold && members && members.length > 0 && (
           <ExpenseDistributionBreakdown
@@ -204,6 +303,35 @@ export default function ExpenseDetailScreen() {
           </Button>
         </View>
       </ScrollView>
+
+      {/* Image Modal */}
+      <Modal
+        visible={showImageModal}
+        transparent={true}
+        onRequestClose={() => setShowImageModal(false)}
+      >
+        <View style={styles.modalContainer}>
+          <TouchableOpacity
+            style={styles.modalBackground}
+            onPress={() => setShowImageModal(false)}
+          />
+          <View style={styles.modalContent}>
+            {expense && 'receiptUri' in expense && expense.receiptUri && (
+              <Image
+                source={{ uri: expense.receiptUri }}
+                style={styles.fullscreenImage}
+              />
+            )}
+            <Button
+              mode="outlined"
+              onPress={() => setShowImageModal(false)}
+              style={styles.closeModalButton}
+            >
+              Cerrar
+            </Button>
+          </View>
+        </View>
+      </Modal>
 
       {/* Floating Close Button */}
       <FAB
@@ -338,5 +466,45 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: '#6200EE'
+  },
+  receiptThumbnail: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+    marginVertical: 12
+  },
+  tapToViewText: {
+    color: '#757575',
+    marginTop: 8,
+    textAlign: 'center'
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)'
+  },
+  modalBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0
+  },
+  modalContent: {
+    width: '90%',
+    alignItems: 'center',
+    gap: 16,
+    zIndex: 1
+  },
+  fullscreenImage: {
+    width: '100%',
+    height: 600,
+    borderRadius: 12,
+    resizeMode: 'contain'
+  },
+  closeModalButton: {
+    borderColor: '#FFFFFF',
+    width: '100%'
   }
 })

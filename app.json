@@ -32,7 +32,13 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite adjuntar comprobantes de gastos."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

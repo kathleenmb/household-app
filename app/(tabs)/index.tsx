@@ -9,7 +9,7 @@ import { useExpenses } from '@/src/hooks/useExpenses'
 import { useHousehold } from '@/src/hooks/useHousehold'
 import { useMembers } from '@/src/hooks/useMembers'
 import { usePayments } from '@/src/hooks/usePayments'
-import { useExpenseStore } from '@/src/store'
+import { useExpenseStore, useMemberStore } from '@/src/store'
 import { formatCurrency } from '@/src/utils/formatting'
 import { useRouter } from 'expo-router'
 import { useCallback, useMemo } from 'react'
@@ -19,6 +19,7 @@ import { Button, Card, FAB, Text } from 'react-native-paper'
 export default function DashboardScreen() {
   const router = useRouter()
   const { currentHousehold } = useHousehold()
+  const { currentMember } = useMemberStore()
   const { members } = useMembers(currentHousehold?.id ?? null)
   const { expenses } = useExpenses(currentHousehold?.id ?? null)
   const { pendingPayments } = usePayments(currentHousehold?.id)
@@ -95,10 +96,10 @@ export default function DashboardScreen() {
       </Card>
 
       {/* Balance Card */}
-      {members && members.length > 0 && currentHousehold && (
+      {members && members.length > 0 && currentHousehold && currentMember && (
         <BalanceCard
           householdId={currentHousehold.id}
-          memberId={members[0].id}
+          memberId={currentMember.id}
         />
       )}
 

@@ -4,11 +4,11 @@
  * Muestra cuánto debe y le deben al usuario
  */
 
-import { memo, useEffect, useState } from 'react'
+import { memo, useMemo } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { Card, Text, Button, Divider } from 'react-native-paper'
-import { usePayments } from '@/src/hooks/usePayments'
-import { useMembers } from '@/src/hooks/useMembers'
+import { usePaymentStore } from '@/src/store/paymentStore'
+import { useMemberStore } from '@/src/store/memberStore'
 import { Payment } from '@/src/store/paymentStore'
 import { formatCurrency } from '@/src/utils/formatting'
 
@@ -44,78 +44,61 @@ interface BalanceBreakdown {
  */
 export const BalanceCard = memo<BalanceCardProps>(
   ({ householdId, memberId, onSettleUp }) => {
-    const { getPaymentsByFromMember, getPaymentsByToMember, payments } = usePayments(householdId)
-    const { getMembers } = useMembers(householdId)
-    const [balance, setBalance] = useState<BalanceBreakdown>({
-      totalOwed: 0,
-      totalOweMe: 0,
-      netBalance: 0,
-      owingTo: [],
-      owingFrom: []
-    })
+    const { payments } = usePaymentStore()
+    const { members } = useMemberStore()
 
-    // Cargar balance cuando cambia el memberId o los pagos
-    useEffect(() => {
-      const calculateBalance = async () => {
-        try {
-          const [owedPayments, receivedPayments, membersList] = await Promise.all([
-            getPaymentsByFromMember(memberId),
-            getPaymentsByToMember(memberId),
-            getMembers()
-          ])
+    // Calculate balance synchronously using useMemo
+    const balance = useMemo<BalanceBreakdown>(() => {
+      const memberMap = new Map(members.map(m => [m.id, m]))
 
-          const memberMap = new Map(membersList.map(m => [m.id, m]))
+      // Get payments where this member is involved
+      const owedPayments = payments.filter(
+        p => p.householdId === householdId && p.fromMemberId === memberId && p.status !== 'completed'
+      )
+      const receivedPayments = payments.filter(
+        p => p.householdId === householdId && p.toMemberId === memberId && p.status !== 'completed'
+      )
 
-          // Calculate totals and group by member
-          let totalOwed = 0
-          let totalOweMe = 0
-          const owingToMap = new Map<string, number>()
-          const owingFromMap = new Map<string, number>()
+      // Calculate totals and group by member
+      let totalOwed = 0
+      let totalOweMe = 0
+      const owingToMap = new Map<string, number>()
+      const owingFromMap = new Map<string, number>()
 
-          // Payments I owe
-          owedPayments.forEach(p => {
-            if (p.status !== 'completed') {
-              totalOwed += p.amount
-              const current = owingToMap.get(p.toMemberId) || 0
-              owingToMap.set(p.toMemberId, current + p.amount)
-            }
-          })
+      // Payments I owe
+      owedPayments.forEach(p => {
+        totalOwed += p.amount
+        const current = owingToMap.get(p.toMemberId) || 0
+        owingToMap.set(p.toMemberId, current + p.amount)
+      })
 
-          // Payments owed to me
-          receivedPayments.forEach(p => {
-            if (p.status !== 'completed') {
-              totalOweMe += p.amount
-              const current = owingFromMap.get(p.fromMemberId) || 0
-              owingFromMap.set(p.fromMemberId, current + p.amount)
-            }
-          })
+      // Payments owed to me
+      receivedPayments.forEach(p => {
+        totalOweMe += p.amount
+        const current = owingFromMap.get(p.fromMemberId) || 0
+        owingFromMap.set(p.fromMemberId, current + p.amount)
+      })
 
-          const owingTo = Array.from(owingToMap.entries()).map(([memberId, amount]) => ({
-            memberId,
-            memberName: memberMap.get(memberId)?.name || 'Unknown',
-            totalAmount: amount
-          }))
+      const owingTo = Array.from(owingToMap.entries()).map(([mId, amount]) => ({
+        memberId: mId,
+        memberName: memberMap.get(mId)?.name || 'Unknown',
+        totalAmount: amount
+      }))
 
-          const owingFrom = Array.from(owingFromMap.entries()).map(([memberId, amount]) => ({
-            memberId,
-            memberName: memberMap.get(memberId)?.name || 'Unknown',
-            totalAmount: amount
-          }))
+      const owingFrom = Array.from(owingFromMap.entries()).map(([mId, amount]) => ({
+        memberId: mId,
+        memberName: memberMap.get(mId)?.name || 'Unknown',
+        totalAmount: amount
+      }))
 
-          setBalance({
-            totalOwed,
-            totalOweMe,
-            netBalance: totalOweMe - totalOwed,
-            owingTo,
-            owingFrom
-          })
-        } catch (error) {
-          console.error('Error calculating balance:', error)
-        }
+      return {
+        totalOwed,
+        totalOweMe,
+        netBalance: totalOweMe - totalOwed,
+        owingTo,
+        owingFrom
       }
-
-      calculateBalance()
-    }, [memberId, getPaymentsByFromMember, getPaymentsByToMember, getMembers, payments])
+    }, [householdId, memberId, payments, members])
 
     const balanceColor = balance.netBalance > 0 ? '#00C853' : balance.netBalance < 0 ? '#B00020' : '#757575'
     const balanceLabel = balance.netBalance > 0 ? 'Te deben' : balance.netBalance < 0 ? 'Debes' : 'En paz'

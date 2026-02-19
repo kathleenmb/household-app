@@ -2,7 +2,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb'
 
 export default appSchema({
-  version: 1,
+  version: 2,
   tables: [
     tableSchema({
       name: 'households',
@@ -35,6 +35,7 @@ export default appSchema({
         { name: 'paid_by_id', type: 'string', isIndexed: true },
         { name: 'date', type: 'number', isIndexed: true },
         { name: 'distribution_data', type: 'string' }, // JSON stringificado
+        { name: 'receipt_uri', type: 'string', isOptional: true },
         { name: 'status', type: 'string' }, // 'pending', 'paid', 'disputed'
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },

@@ -12,6 +12,7 @@ export interface Expense {
   date: number
   status: 'registered'
   distributionModel?: 'equal' | 'proportional' | 'mixed'
+  receiptUri?: string
   createdAt: number
   updatedAt: number
 }
@@ -26,13 +27,15 @@ interface ExpenseStore {
     description: string,
     paidById: string,
     date: number,
-    distributionModel?: 'equal' | 'proportional' | 'mixed'
+    distributionModel?: 'equal' | 'proportional' | 'mixed',
+    receiptUri?: string
   ) => Expense
   updateExpense: (id: string, updates: Partial<Omit<Expense, 'id' | 'householdId' | 'createdAt'>>) => void
   deleteExpense: (id: string) => void
   getExpensesByHousehold: (householdId: string) => Expense[]
   getExpenseById: (id: string) => Expense | undefined
   getRecentExpenses: (householdId: string, limit: number) => Expense[]
+  reset: () => void
 }
 
 export const useExpenseStore = create<ExpenseStore>()(
@@ -40,7 +43,7 @@ export const useExpenseStore = create<ExpenseStore>()(
     (set, get) => ({
       expenses: [],
 
-      addExpense: (householdId, category, amount, description, paidById, date, distributionModel = 'equal') => {
+      addExpense: (householdId, category, amount, description, paidById, date, distributionModel = 'equal', receiptUri) => {
         const newExpense: Expense = {
           id: `expense_${Date.now()}`,
           householdId,
@@ -51,6 +54,7 @@ export const useExpenseStore = create<ExpenseStore>()(
           date,
           status: 'registered',
           distributionModel,
+          receiptUri,
           createdAt: Date.now(),
           updatedAt: Date.now()
         }
@@ -89,6 +93,10 @@ export const useExpenseStore = create<ExpenseStore>()(
           .expenses.filter((e) => e.householdId === householdId)
           .sort((a, b) => b.date - a.date)
           .slice(0, limit)
+      },
+
+      reset: () => {
+        set({ expenses: [] })
       }
     }),
     {

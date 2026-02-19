@@ -14,18 +14,22 @@ export interface Member {
 
 interface MemberStore {
   members: Member[]
+  currentMember: Member | null
 
   addMember: (householdId: string, name: string, monthlyIncome: number, role?: 'admin' | 'member') => Member
   updateMember: (id: string, updates: Partial<Omit<Member, 'id' | 'householdId' | 'createdAt'>>) => void
   deleteMember: (id: string) => void
+  setCurrentMember: (member: Member | null) => void
   getMembersByHousehold: (householdId: string) => Member[]
   getMemberById: (id: string) => Member | undefined
+  reset: () => void
 }
 
 export const useMemberStore = create<MemberStore>()(
   persist(
     (set, get) => ({
       members: [],
+      currentMember: null,
 
       addMember: (householdId, name, monthlyIncome, role = 'member') => {
         const newMember: Member = {
@@ -65,6 +69,14 @@ export const useMemberStore = create<MemberStore>()(
 
       getMemberById: (id) => {
         return get().members.find((m) => m.id === id)
+      },
+
+      setCurrentMember: (member) => {
+        set({ currentMember: member })
+      },
+
+      reset: () => {
+        set({ members: [], currentMember: null })
       }
     }),
     {

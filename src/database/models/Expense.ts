@@ -24,6 +24,7 @@ export default class Expense extends Model {
   @date('date') declare date: number
   @json('distribution_data', (json: any) => json as ExpenseDistribution) declare distributionData: ExpenseDistribution
   @field('status') declare status: string // 'pending', 'paid', 'disputed'
+  @field('receipt_uri') declare receiptUri: string
 
   // Auditoría
   @date('created_at') declare createdAt: number

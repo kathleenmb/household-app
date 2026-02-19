@@ -12,8 +12,10 @@ import {
   getCategoryLabel
 } from '@/src/utils/formatting'
 import DateTimePicker from '@react-native-community/datetimepicker'
+import * as ImagePicker from 'expo-image-picker'
+import { File, Directory, Paths } from 'expo-file-system'
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, TouchableOpacity, View, Alert } from 'react-native'
 import {
   Button,
   Divider,
@@ -47,6 +49,7 @@ interface FormData {
   paidById: string
   date: number
   memberIds: string[]
+  receiptUri: string
 }
 
 /**
@@ -70,7 +73,8 @@ export const ExpenseForm = memo<ExpenseFormProps>(
       description: expense?.description || '',
       paidById: expense?.paidById || (members.length > 0 ? members[0].id : ''),
       date: expense?.date || Date.now(),
-      memberIds: expense?.id ? [] : members.map(m => m.id) // Por defecto todos los miembros
+      memberIds: expense?.id ? [] : members.map(m => m.id), // Por defecto todos los miembros
+      receiptUri: (expense && 'receiptUri' in expense ? expense.receiptUri : '') || ''
     })
 
     // Estados UI
@@ -172,6 +176,68 @@ export const ExpenseForm = memo<ExpenseFormProps>(
     }, [])
 
     /**
+     * Manejar selección de imagen
+     */
+    const handlePickImage = useCallback(async () => {
+      try {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+        if (!permission.granted) {
+          Alert.alert('Permiso denegado', 'Necesitamos acceso a tu galería para adjuntar fotos')
+          return
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          aspect: [4, 3],
+          quality: 0.7
+        })
+
+        if (!result.canceled && result.assets[0]) {
+          const imageUri = result.assets[0].uri
+          try {
+            // Crear directorio si no existe
+            const receiptsDirPath = new Directory(Paths.cache, 'receipts')
+            if (!receiptsDirPath.exists) {
+              receiptsDirPath.create()
+            }
+
+            // Copiar imagen a directorio persistente
+            const fileName = `receipt_${Date.now()}.jpg`
+            const receiptFile = new File(receiptsDirPath, fileName)
+            const sourceFile = new File(imageUri)
+
+            sourceFile.copy(receiptFile)
+            setFormData((prev) => ({ ...prev, receiptUri: receiptFile.uri }))
+          } catch (error) {
+            console.error('Error copying image:', error)
+            Alert.alert('Error', 'No se pudo adjuntar la imagen')
+          }
+        }
+      } catch (error) {
+        console.error('Error picking image:', error)
+        Alert.alert('Error', 'No se pudo adjuntar la imagen')
+      }
+    }, [])
+
+    /**
+     * Manejar eliminación de imagen
+     */
+    const handleRemoveImage = useCallback(async () => {
+      try {
+        if (formData.receiptUri) {
+          const file = new File(formData.receiptUri)
+          if (file.exists) {
+            file.delete()
+          }
+        }
+        setFormData((prev) => ({ ...prev, receiptUri: '' }))
+      } catch (error) {
+        console.error('Error removing image:', error)
+      }
+    }, [formData.receiptUri])
+
+    /**
      * Manejar envío del formulario
      */
     const handleSubmit = useCallback(async () => {
@@ -188,7 +254,8 @@ export const ExpenseForm = memo<ExpenseFormProps>(
           description: formData.description || undefined,
           paidById: formData.paidById,
           date: formData.date,
-          memberIds: formData.memberIds
+          memberIds: formData.memberIds,
+          receiptUri: formData.receiptUri || undefined
         } as any
 
         await onSubmit(data)
@@ -277,6 +344,34 @@ export const ExpenseForm = memo<ExpenseFormProps>(
             numberOfLines={3}
             style={styles.input}
           />
+        </View>
+
+        {/* Comprobante de imagen */}
+        <View style={styles.section}>
+          <Text variant="labelMedium" style={styles.label}>
+            Comprobante (opcional)
+          </Text>
+          {formData.receiptUri ? (
+            <View style={styles.receiptContainer}>
+              <Image
+                source={{ uri: formData.receiptUri }}
+                style={styles.receiptImage}
+              />
+              <TouchableOpacity
+                onPress={handleRemoveImage}
+                style={styles.removeImageButton}
+              >
+                <Text style={styles.removeImageText}>✕ Eliminar</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={handlePickImage}
+              style={styles.uploadButton}
+            >
+              <Text style={styles.uploadButtonText}>📷 Adjuntar foto</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Pagado por */}
@@ -501,6 +596,42 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
+    fontSize: 16,
+    color: '#6200EE',
+    fontWeight: '600'
+  },
+  receiptContainer: {
+    position: 'relative'
+  },
+  receiptImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+    marginBottom: 8
+  },
+  removeImageButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    backgroundColor: '#B00020',
+    borderRadius: 8,
+    alignItems: 'center'
+  },
+  removeImageText: {
+    color: '#FFFFFF',
+    fontWeight: '600'
+  },
+  uploadButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    borderWidth: 2,
+    borderColor: '#6200EE',
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5F5F5'
+  },
+  uploadButtonText: {
     fontSize: 16,
     color: '#6200EE',
     fontWeight: '600'

@@ -7,14 +7,14 @@
 import { EmptyState } from '@/src/components'
 import { useHouseholdStore, useMemberStore, usePaymentStore } from '@/src/store'
 import { formatCurrency } from '@/src/utils/formatting'
-import { useMemo } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
-import { Card, Text } from 'react-native-paper'
+import { useMemo, useCallback } from 'react'
+import { FlatList, StyleSheet, View, Alert } from 'react-native'
+import { Card, Text, Button } from 'react-native-paper'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function PaymentsScreen() {
   const { currentHousehold } = useHouseholdStore()
-  const { payments } = usePaymentStore()
+  const { payments, markPaymentAsCompleted } = usePaymentStore()
   const { members } = useMemberStore()
 
   // Get pending payments for current household
@@ -25,6 +25,24 @@ export default function PaymentsScreen() {
       (p) => p.householdId === currentHousehold.id && p.status === 'pending'
     )
   }, [currentHousehold, payments])
+
+  // Handle marking payment as completed
+  const handleCompletePayment = useCallback((paymentId: string, fromName: string, toName: string, amount: number) => {
+    Alert.alert(
+      'Confirmar pago',
+      `¿${fromName} ha pagado $${formatCurrency(amount)} a ${toName}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Confirmar',
+          onPress: () => {
+            markPaymentAsCompleted(paymentId)
+            Alert.alert('Éxito', 'Pago marcado como completado')
+          }
+        }
+      ]
+    )
+  }, [markPaymentAsCompleted])
 
   if (!currentHousehold) {
     return (
@@ -78,6 +96,13 @@ export default function PaymentsScreen() {
               </Text>
             </View>
           </View>
+          <Button
+            mode="contained"
+            onPress={() => handleCompletePayment(item.id, fromName, toName, item.amount)}
+            style={styles.completeButton}
+          >
+            Marcar como pagado
+          </Button>
         </Card.Content>
       </Card>
     )
@@ -174,5 +199,9 @@ const styles = StyleSheet.create({
   statusText: {
     fontWeight: '600',
     color: '#F57C00'
+  },
+  completeButton: {
+    marginTop: 12,
+    backgroundColor: '#00C853'
   }
 })

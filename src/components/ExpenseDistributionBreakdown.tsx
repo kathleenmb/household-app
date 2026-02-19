@@ -33,10 +33,6 @@ export const ExpenseDistributionBreakdown = memo<ExpenseDistributionBreakdownPro
       return distributeExpense(distributionModel, amount, members)
     }, [amount, members, distributionModel])
 
-    const paidByMember = useMemo(() => {
-      return members.find(m => m.id === paidById)
-    }, [members, paidById])
-
     const getDistributionLabel = () => {
       switch (distributionModel) {
         case 'equal':
