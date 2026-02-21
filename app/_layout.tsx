@@ -1,27 +1,35 @@
 // app/_layout.tsx
-import { Stack, useRouter, useFocusEffect } from 'expo-router'
+import { Stack, useRouter, useRootNavigationState } from 'expo-router'
 import { PaperProvider } from 'react-native-paper'
-import { useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMemberStore } from '@/src/store/memberStore'
 import { useHouseholdStore } from '@/src/store/householdStore'
 
 function RootLayoutContent() {
   const router = useRouter()
+  const navigationState = useRootNavigationState()
   const { currentHousehold } = useHouseholdStore()
   const { currentMember } = useMemberStore()
+  const navigationChecked = useRef(false)
 
-  // Check navigation on screen focus
-  useFocusEffect(
-    useCallback(() => {
-      if (currentHousehold && !currentMember) {
-        // Navigate after a small delay to ensure router is ready
-        const timer = setTimeout(() => {
-          router.replace('/select-member')
-        }, 0)
-        return () => clearTimeout(timer)
-      }
-    }, [currentHousehold, currentMember, router])
-  )
+  // Navigate to select-member only once when condition is met
+  useEffect(() => {
+    if (!navigationState?.key) return
+
+    // Only navigate once and if we're not already on select-member
+    if (currentHousehold && !currentMember && !navigationChecked.current) {
+      navigationChecked.current = true
+      const timer = setTimeout(() => {
+        router.replace('/select-member')
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+
+    // Reset flag if currentMember is set (user selected a member)
+    if (currentMember && navigationChecked.current) {
+      navigationChecked.current = false
+    }
+  }, [currentHousehold, currentMember, navigationState?.key, router])
 
   return (
     <Stack>

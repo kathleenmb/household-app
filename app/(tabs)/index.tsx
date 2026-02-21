@@ -12,8 +12,8 @@ import { usePayments } from '@/src/hooks/usePayments'
 import { useExpenseStore, useMemberStore } from '@/src/store'
 import { formatCurrency } from '@/src/utils/formatting'
 import { useRouter } from 'expo-router'
-import { useCallback, useMemo } from 'react'
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { useCallback, useMemo, useState } from 'react'
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View, RefreshControl } from 'react-native'
 import { Button, Card, FAB, Text } from 'react-native-paper'
 
 export default function DashboardScreen() {
@@ -24,6 +24,15 @@ export default function DashboardScreen() {
   const { expenses } = useExpenses(currentHousehold?.id ?? null)
   const { pendingPayments } = usePayments(currentHousehold?.id)
   const { deleteExpense } = useExpenseStore()
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  // Force refresh data
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true)
+    // Trigger re-render by waiting a moment
+    await new Promise(resolve => setTimeout(resolve, 500))
+    setIsRefreshing(false)
+  }, [])
 
   const handleAddExpense = useCallback(() => {
     router.push('/add-expense')
@@ -79,29 +88,55 @@ export default function DashboardScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
+    >
       {/* Household Info Card */}
       <Card style={styles.householdCard}>
         <Card.Content>
-          <Text variant="labelMedium" style={styles.householdLabel}>
-            Household Activo
-          </Text>
-          <Text variant="headlineSmall" style={styles.householdName}>
-            {currentHousehold.name}
-          </Text>
-          <Text variant="bodySmall" style={styles.householdDescription}>
-            {members?.length || 0} miembros
-          </Text>
+          <View style={styles.householdHeader}>
+            <View style={styles.householdInfo}>
+              <Text variant="labelMedium" style={styles.householdLabel}>
+                Household Activo
+              </Text>
+              <Text variant="headlineSmall" style={styles.householdName}>
+                {currentHousehold.name}
+              </Text>
+              <Text variant="bodySmall" style={styles.householdDescription}>
+                {members?.length || 0} miembros
+              </Text>
+            </View>
+            <Button
+              mode="text"
+              icon="account-switch"
+              onPress={() => router.push('/select-member')}
+              style={styles.changeMemberButton}
+            >
+              {currentMember ? currentMember.name.split(' ')[0] : 'Seleccionar'}
+            </Button>
+          </View>
         </Card.Content>
       </Card>
 
       {/* Balance Card */}
-      {members && members.length > 0 && currentHousehold && currentMember && (
+      {members && members.length > 0 && currentHousehold && currentMember ? (
         <BalanceCard
           householdId={currentHousehold.id}
           memberId={currentMember.id}
         />
-      )}
+      ) : members && members.length > 0 && currentHousehold ? (
+        <Card style={styles.balanceCardPlaceholder}>
+          <Card.Content>
+            <View style={styles.placeholderContent}>
+              <Text variant="bodyMedium" style={styles.placeholderText}>
+                Selecciona tu perfil arriba para ver el balance
+              </Text>
+            </View>
+          </Card.Content>
+        </Card>
+      ) : null}
 
       {/* Pending Payments Alert */}
       {pendingPaymentsCount > 0 && (
@@ -379,5 +414,30 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: '#6200EE'
+  },
+  householdHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  householdInfo: {
+    flex: 1
+  },
+  changeMemberButton: {
+    marginLeft: 8
+  },
+  balanceCardPlaceholder: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 8,
+    backgroundColor: '#F5F5F5',
+    elevation: 1
+  },
+  placeholderContent: {
+    paddingVertical: 16
+  },
+  placeholderText: {
+    color: '#757575',
+    textAlign: 'center'
   }
 })

@@ -15,12 +15,13 @@ export function useExpenses(householdId: string | null) {
     updateExpense: storeUpdateExpense,
     deleteExpense: storeDeleteExpense,
     getExpensesByHousehold,
+    getExpenseById: storeGetExpenseById,
     getRecentExpenses: storeGetRecentExpenses
   } = useExpenseStore()
 
   const { currentHousehold } = useHouseholdStore()
   const { getMembersByHousehold } = useMemberStore()
-  const { addPayment, deletePaymentsByExpense } = usePaymentStore()
+  const { addPayment, deletePaymentsByExpense, payments } = usePaymentStore()
 
   /**
    * Obtener todos los gastos del household
@@ -111,13 +112,84 @@ export function useExpenses(householdId: string | null) {
 
   /**
    * Actualizar un gasto
+   * Si se cambian los datos del gasto, recalcula los pagos asociados
    */
   const updateExpense = useCallback(
     async (expenseId: string, input: Partial<any>) => {
+      const expense = storeGetExpenseById(expenseId)
+      if (!expense) return false
+
+      // Obtener el modelo de distribución del household
+      const distributionModel = currentHousehold?.distributionModel || 'equal'
+
+      // Actualizar el gasto
       storeUpdateExpense(expenseId, input)
+
+      // Recalcular pagos si cambió cantidad, quién pagó, o los participantes
+      if (input.amount !== undefined || input.paidById !== undefined || input.memberIds !== undefined) {
+        const updatedExpense = {
+          ...expense,
+          ...input
+        }
+
+        // Determinar qué miembros participan
+        let memberIdsToUse: string[] = []
+
+        if (input.memberIds !== undefined) {
+          // Si se proporcionan memberIds, usarlos explícitamente
+          memberIdsToUse = input.memberIds
+        } else {
+          // Si NO se proporcionan, recuperar los participantes actuales de los pagos existentes
+          const currentPayments = payments.filter(p => p.expenseId === expenseId)
+          const participantSet = new Set<string>()
+
+          currentPayments.forEach(p => {
+            participantSet.add(p.fromMemberId)
+            participantSet.add(p.toMemberId)
+          })
+
+          // Agregar al que pagó si no está en los pagos
+          if (updatedExpense.paidById) {
+            participantSet.add(updatedExpense.paidById)
+          }
+
+          memberIdsToUse = Array.from(participantSet)
+        }
+
+        // Solo recrear pagos si hay cambios significativos
+        if ((input.amount !== undefined || input.paidById !== undefined) || input.memberIds !== undefined) {
+          // 1. Eliminar pagos viejos
+          deletePaymentsByExpense(expenseId)
+
+          // 2. Crear nuevos pagos
+          if (memberIdsToUse.length > 0 && householdId) {
+            const members = getMembersByHousehold(householdId)
+            const participatingMembers = members.filter(m => memberIdsToUse.includes(m.id))
+
+            if (participatingMembers.length > 0) {
+              const distribution = distributeExpense(distributionModel, updatedExpense.amount, participatingMembers)
+
+              for (const item of distribution) {
+                if (item.memberId !== updatedExpense.paidById && item.share > 0) {
+                  addPayment(
+                    householdId,
+                    item.memberId,
+                    updatedExpense.paidById,
+                    item.share,
+                    updatedExpense.description,
+                    updatedExpense.category,
+                    expenseId
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+
       return true
     },
-    [storeUpdateExpense]
+    [storeUpdateExpense, storeGetExpenseById, deletePaymentsByExpense, addPayment, getMembersByHousehold, householdId, currentHousehold, payments, distributeExpense]
   )
 
   /**

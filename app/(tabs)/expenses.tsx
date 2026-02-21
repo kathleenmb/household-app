@@ -260,7 +260,7 @@ function ExpensesScreenContent({ expenses, members, currentHousehold }: Expenses
                   {formatCurrency(totals.grandTotal)}
                 </Text>
               </View>
-              <View style={styles.summaryCategoryBreakdown}>
+              {/* <View style={styles.summaryCategoryBreakdown}>
                 {Object.entries(totals.categoryTotals)
                   .filter(([, amount]) => amount > 0)
                   .slice(0, 3)
@@ -274,7 +274,7 @@ function ExpensesScreenContent({ expenses, members, currentHousehold }: Expenses
                       </Text>
                     </View>
                   ))}
-              </View>
+              </View> */}
             </View>
           </Card.Content>
         </Card>

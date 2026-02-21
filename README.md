@@ -186,15 +186,17 @@ El balance se actualiza automáticamente gracias a:
 
 ### Android
 
-**Para testing (APK):**
+**Para testing (APK - Recomendado en Windows):**
 ```bash
 eas build --platform android --profile preview
 ```
+Genera un APK que puedes instalar directamente en tu teléfono.
 
 **Para Play Store (AAB):**
 ```bash
 eas build --platform android --profile production
 ```
+Genera un App Bundle (AAB) para publicar en Google Play.
 
 ### iOS
 
@@ -277,11 +279,16 @@ El archivo `eas.json` está configurado con:
 npm test
 ```
 
-### Build local
+### Build local (solo macOS/Linux)
 ```bash
+# Android (solo en macOS/Linux)
 eas build --platform android --local
+
+# iOS (solo en macOS/Linux)
 eas build --platform ios --local
 ```
+
+**En Windows:** Usa los comandos de arriba (preview/production)
 
 ## 📄 Licencia
 

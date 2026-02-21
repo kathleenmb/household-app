@@ -37,6 +37,7 @@ const EXPENSE_CATEGORIES: ExpenseCategory[] = [
 interface ExpenseFormProps {
   expense?: Expense
   members: Member[]
+  participantIds?: string[]
   onSubmit: (data: CreateExpenseInput | UpdateExpenseInput) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
@@ -63,7 +64,7 @@ interface FormData {
  * @param isLoading - Mostrar indicador de carga
  */
 export const ExpenseForm = memo<ExpenseFormProps>(
-  ({ expense, members, onSubmit, onCancel, isLoading = false }) => {
+  ({ expense, members, participantIds, onSubmit, onCancel, isLoading = false }) => {
     const isEditMode = !!expense
 
     // Estado del formulario
@@ -73,7 +74,8 @@ export const ExpenseForm = memo<ExpenseFormProps>(
       description: expense?.description || '',
       paidById: expense?.paidById || (members.length > 0 ? members[0].id : ''),
       date: expense?.date || Date.now(),
-      memberIds: expense?.id ? [] : members.map(m => m.id), // Por defecto todos los miembros
+      // Si estamos editando y tenemos participantIds, usarlos; si no, usar todos los miembros
+      memberIds: participantIds && participantIds.length > 0 ? participantIds : members.map(m => m.id),
       receiptUri: (expense && 'receiptUri' in expense ? expense.receiptUri : '') || ''
     })
 

@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 export default function PaymentsScreen() {
   const { currentHousehold } = useHouseholdStore()
   const { payments, markPaymentAsCompleted } = usePaymentStore()
-  const { members } = useMemberStore()
+  const { members, currentMember } = useMemberStore()
 
   // Get pending payments for current household
   const pendingPayments = useMemo(() => {
@@ -64,6 +64,9 @@ export default function PaymentsScreen() {
     const fromName = fromMember?.name || 'Desconocido'
     const toName = toMember?.name || 'Desconocido'
 
+    // Check if current member is the one who should receive the payment
+    const isCurrentMemberReceiver = currentMember && item.toMemberId === currentMember.id
+
     // Format category and description
     let categoryText = ''
     if (item.category && item.category.trim()) {
@@ -96,13 +99,19 @@ export default function PaymentsScreen() {
               </Text>
             </View>
           </View>
-          <Button
-            mode="contained"
-            onPress={() => handleCompletePayment(item.id, fromName, toName, item.amount)}
-            style={styles.completeButton}
-          >
-            Marcar como pagado
-          </Button>
+          {isCurrentMemberReceiver ? (
+            <Button
+              mode="contained"
+              onPress={() => handleCompletePayment(item.id, fromName, toName, item.amount)}
+              style={styles.completeButton}
+            >
+              Marcar como pagado
+            </Button>
+          ) : (
+            <Text variant="bodySmall" style={styles.waitingText}>
+              Esperando confirmación de {toName}
+            </Text>
+          )}
         </Card.Content>
       </Card>
     )
@@ -203,5 +212,11 @@ const styles = StyleSheet.create({
   completeButton: {
     marginTop: 12,
     backgroundColor: '#00C853'
+  },
+  waitingText: {
+    marginTop: 12,
+    color: '#757575',
+    fontStyle: 'italic',
+    textAlign: 'center'
   }
 })

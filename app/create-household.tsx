@@ -34,8 +34,13 @@ export default function CreateHouseholdScreen() {
         distributionModel
       })
 
-      Alert.alert('Éxito', 'Household creado correctamente')
-      router.back()
+      // Show success and let useFocusEffect in _layout.tsx handle navigation to select-member
+      Alert.alert('Éxito', 'Household creado correctamente', [
+        {
+          text: 'OK',
+          onPress: () => router.back()
+        }
+      ])
     } catch (error) {
       Alert.alert('Error', 'No se pudo crear el household')
       console.error('Error creating household:', error)

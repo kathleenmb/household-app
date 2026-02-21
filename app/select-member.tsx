@@ -23,11 +23,14 @@ export default function SelectMemberScreen() {
     return members.filter(m => m.householdId === currentHousehold.id)
   }, [members, currentHousehold])
 
-  const handleSelectMember = useCallback((memberId: string) => {
+  const handleSelectMember = useCallback(async (memberId: string) => {
     const member = members.find(m => m.id === memberId)
     if (member) {
-      setCurrentMember(member)
-      router.replace('/(tabs)')
+      await setCurrentMember(member)
+      // Small delay to ensure data is persisted
+      setTimeout(() => {
+        router.replace('/(tabs)')
+      }, 100)
     }
   }, [members, setCurrentMember, router])
 

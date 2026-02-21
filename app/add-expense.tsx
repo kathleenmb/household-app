@@ -4,7 +4,7 @@
  * Modal para crear o editar un gasto
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Text } from 'react-native-paper'
@@ -12,6 +12,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useHousehold } from '@/src/hooks/useHousehold'
 import { useMembers } from '@/src/hooks/useMembers'
 import { useExpenses } from '@/src/hooks/useExpenses'
+import { usePaymentStore } from '@/src/store'
 import { ExpenseForm } from '@/src/components'
 
 export default function AddExpenseScreen() {
@@ -20,6 +21,7 @@ export default function AddExpenseScreen() {
   const { currentHousehold } = useHousehold()
   const { members } = useMembers(currentHousehold?.id ?? null)
   const { createExpense, updateExpense, expenses } = useExpenses(currentHousehold?.id ?? null)
+  const { payments } = usePaymentStore()
 
   const [isLoading, setIsLoading] = useState(false)
 
@@ -28,6 +30,27 @@ export default function AddExpenseScreen() {
     ? expenses?.find((e) => e.id === expenseId)
     : undefined
 
+  // Get member IDs participating in this expense (from associated payments)
+  const expenseParticipantIds = useMemo(() => {
+    if (!expenseId) return undefined
+
+    const expensePayments = payments.filter(p => p.expenseId === expenseId)
+    const participantIds = new Set<string>()
+
+    // Add all members involved in payments (both payers and receivers)
+    expensePayments.forEach(p => {
+      participantIds.add(p.fromMemberId)
+      participantIds.add(p.toMemberId)
+    })
+
+    // If we have the original paidById, add it too
+    if (expense?.paidById) {
+      participantIds.add(expense.paidById)
+    }
+
+    return participantIds.size > 0 ? Array.from(participantIds) : undefined
+  }, [expenseId, payments, expense?.paidById])
+
   const handleSubmit = useCallback(
     async (data: any) => {
       if (!currentHousehold) return
@@ -35,13 +58,14 @@ export default function AddExpenseScreen() {
       setIsLoading(true)
       try {
         if (expenseId && expense) {
-          // Update existing expense
+          // Update existing expense (pass memberIds to recalculate payments)
           await updateExpense(expenseId, {
             category: data.category,
             amount: data.amount,
             description: data.description || '',
             paidById: data.paidById,
-            date: data.date
+            date: data.date,
+            memberIds: data.memberIds
           })
         } else {
           // Create new expense
@@ -79,6 +103,7 @@ export default function AddExpenseScreen() {
           <ExpenseForm
             expense={expense as any}
             members={members as any}
+            participantIds={expenseParticipantIds}
             onSubmit={handleSubmit}
             onCancel={handleCancel}
             isLoading={isLoading}

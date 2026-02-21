@@ -55,6 +55,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <TabBarIcon name="users" color={color} />
         }}
       />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Reportes',
+          tabBarIcon: ({ color }) => <TabBarIcon name="bar-chart" color={color} />
+        }}
+      />
     </Tabs>
   )
 }
